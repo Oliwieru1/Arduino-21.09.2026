@@ -1,31 +1,86 @@
-Sygnalizacja Świetlna na Arduino
-Projekt dwukierunkowej sygnalizacji świetlnej (lub sygnalizacji dla dwóch kierunków ruchu/pieszych) zrealizowany przy użyciu płytki Arduino. Program steruje czterema diodami LED reprezentującymi światła czerwone oraz zielone dla dwóch niezależnych torów.
-📋 Opis Działania
-Program realizuje cykl świetlny o łącznym czasie trwania 12 sekund, podzielony na 4 fazy:
-0 – 4 s (Faza 1): Światło czerwone i zielone dla pierwszego kierunku (Pin 9 i Pin 10). Drugi kierunek wyłączony.
-4 – 6 s (Faza 2 - Przejściowa): Światła czerwone dla obu kierunków (Pin 9 oraz Pin 11) – zapewnienie bezpiecznego czyszczenia skrzyżowania.
-6 – 10 s (Faza 3): Światło czerwone i zielone dla drugiego kierunku (Pin 11 i Pin 12). Pierwszy kierunek wyłączony.
-10 – 12 s (Faza 4 - Przejściowa): Ponowne światła czerwone dla obu kierunków (Pin 9 oraz Pin 11).
-Po upływie 12 sekund cykl powtarza się automatycznie dzięki zastosowaniu operacji modulo (millis() % 12000).
-🛠️ Schemat Podłączenia (Hardware)
-Wymagane Elementy:
-1x Arduino (np. Uno, Nano, Mega)
-4x Dioda LED (2x Czerwona, 2x Zielona)
-4x Rezystor (np. 220Ω lub 330Ω)
-Płytka stykowa i przewody połączeniowe
-Przypisanie Pinów:
-Element
-Pin Arduino
-Opis
-Dioda LED 1
-Pin 9
-Czerwone (Kierunek 1)
-Dioda LED 2
-Pin 10
-Zielone (Kierunek 1)
-Dioda LED 3
-Pin 11
-Czerwone (Kierunek 2)
-Dioda LED 4
-Pin 12
-Zielone (Kierunek 2)
+Sterowanie silnikiem za pomocą klawiatury 4x4 i wyświetlacza LCD
+Opis projektu
+
+Projekt przedstawia prosty system sterowania silnikiem za pomocą klawiatury matrycowej 4x4 oraz wyświetlacza LCD 16x2. Układ został oparty na platformie Arduino.
+
+Użytkownik może włączyć urządzenie, wybrać jeden z dwóch dostępnych programów pracy silnika oraz obserwować aktualny stan urządzenia na wyświetlaczu LCD.
+
+Wykorzystane elementy
+Arduino
+Wyświetlacz LCD 16x2
+Klawiatura matrycowa 4x4
+Silnik elektryczny
+Moduł sterujący silnikiem (np. tranzystor lub sterownik)
+Przewody połączeniowe
+Wykorzystane biblioteki
+
+Projekt wykorzystuje następujące biblioteki Arduino:
+
+Adafruit_LiquidCrystal.h – obsługa wyświetlacza LCD.
+Keypad.h – obsługa klawiatury matrycowej 4x4.
+Podłączenie elementów
+Klawiatura 4x4
+Element	Pin Arduino
+Rząd 1	2
+Rząd 2	3
+Rząd 3	4
+Rząd 4	5
+Kolumna 1	6
+Kolumna 2	7
+Kolumna 3	8
+Kolumna 4	9
+Silnik
+Element	Pin Arduino
+Sterowanie silnikiem	10
+Wyświetlacz LCD
+
+Wyświetlacz jest obsługiwany przez bibliotekę Adafruit_LiquidCrystal.
+
+Dostępne programy
+
+W urządzeniu dostępne są dwa programy pracy silnika:
+
+Program	Czas pracy
+STANDARD	5 sekund
+BAWEŁNA	3,5 sekundy
+Obsługa urządzenia
+Po uruchomieniu Arduino na wyświetlaczu pojawia się komunikat Wylaczone.
+Naciśnięcie przycisku 0 powoduje przejście do menu wyboru programu.
+W menu dostępne są następujące opcje:
+1 – uruchomienie programu STANDARD.
+2 – uruchomienie programu BAWEŁNA.
+0 lub * – powrót do stanu wyłączenia.
+Po wybraniu programu silnik zostaje uruchomiony.
+Na wyświetlaczu pojawia się nazwa aktualnie wykonywanego programu.
+Po upływie określonego czasu silnik zostaje wyłączony.
+Wyświetlacz pokazuje komunikat o zakończeniu programu.
+Po 1,5 sekundy urządzenie wraca do stanu wyłączonego.
+Logika działania
+
+Program wykorzystuje automat stanów (enum Stan), który odpowiada za kontrolowanie pracy urządzenia.
+
+Dostępne stany:
+
+STAN_WYLACZONY – urządzenie jest wyłączone.
+STAN_MENU – użytkownik wybiera program.
+STAN_STANDARD – wykonywany jest program STANDARD.
+STAN_BAWELNA – wykonywany jest program BAWEŁNA.
+
+Do odmierzania czasu pracy silnika wykorzystywana jest funkcja millis(), która pozwala kontrolować czas bez konieczności stosowania opóźnień podczas wykonywania programów.
+
+Uruchomienie projektu
+Podłącz wszystkie elementy zgodnie z tabelą połączeń.
+Otwórz kod projektu w Arduino IDE.
+Zainstaluj wymagane biblioteki:
+Adafruit LiquidCrystal
+Keypad
+Wybierz odpowiednią płytkę Arduino oraz port COM.
+Wgraj program na mikrokontroler.
+Po uruchomieniu korzystaj z klawiatury, aby wybrać program pracy silnika.
+Bezpieczeństwo
+
+Silnika nie należy podłączać bezpośrednio do pinu Arduino. Należy zastosować odpowiedni tranzystor, sterownik silnika lub moduł przekaźnikowy oraz osobne zasilanie dostosowane do parametrów silnika.
+
+Autor
+
+Projekt edukacyjny – sterowanie silnikiem za pomocą Arduino, klawiatury matrycowej i wyświetlacza LCD.
