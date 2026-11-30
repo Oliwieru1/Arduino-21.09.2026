@@ -1,86 +1,137 @@
-Sterowanie silnikiem za pomocą klawiatury 4x4 i wyświetlacza LCD
-Opis projektu
+Sterowanie silnikiem Arduino – programy STANDARD i BAWEŁNA
+1. Opis projektu
 
-Projekt przedstawia prosty system sterowania silnikiem za pomocą klawiatury matrycowej 4x4 oraz wyświetlacza LCD 16x2. Układ został oparty na platformie Arduino.
+Projekt polega na sterowaniu silnikiem za pomocą mikrokontrolera Arduino, klawiatury matrycowej 4x4 oraz wyświetlacza LCD 16x2.
 
 Użytkownik może włączyć urządzenie, wybrać jeden z dwóch dostępnych programów pracy silnika oraz obserwować aktualny stan urządzenia na wyświetlaczu LCD.
 
-Wykorzystane elementy
+Sterowanie odbywa się za pomocą przycisków klawiatury, a czas pracy silnika jest kontrolowany przez funkcję millis().
+
+2. Wykorzystane komponenty
 Arduino
 Wyświetlacz LCD 16x2
 Klawiatura matrycowa 4x4
 Silnik elektryczny
-Moduł sterujący silnikiem (np. tranzystor lub sterownik)
+Sterownik silnika lub tranzystor
 Przewody połączeniowe
-Wykorzystane biblioteki
+3. Wykorzystane biblioteki
 
-Projekt wykorzystuje następujące biblioteki Arduino:
+W projekcie wykorzystano dwie biblioteki:
 
 Adafruit_LiquidCrystal.h – obsługa wyświetlacza LCD.
 Keypad.h – obsługa klawiatury matrycowej 4x4.
-Podłączenie elementów
-Klawiatura 4x4
-Element	Pin Arduino
-Rząd 1	2
-Rząd 2	3
-Rząd 3	4
-Rząd 4	5
-Kolumna 1	6
-Kolumna 2	7
-Kolumna 3	8
-Kolumna 4	9
+4. Podłączenie elementów
+Klawiatura matrycowa 4x4
+Wyprowadzenie	Pin Arduino
+ROW 1	2
+ROW 2	3
+ROW 3	4
+ROW 4	5
+COL 1	6
+COL 2	7
+COL 3	8
+COL 4	9
 Silnik
 Element	Pin Arduino
 Sterowanie silnikiem	10
 Wyświetlacz LCD
 
-Wyświetlacz jest obsługiwany przez bibliotekę Adafruit_LiquidCrystal.
+Wyświetlacz LCD 16x2 jest obsługiwany przez bibliotekę Adafruit_LiquidCrystal.
 
-Dostępne programy
+5. Definicje stanów urządzenia
 
-W urządzeniu dostępne są dwa programy pracy silnika:
+Program wykorzystuje cztery stany zdefiniowane za pomocą dyrektywy #define.
 
-Program	Czas pracy
-STANDARD	5 sekund
-BAWEŁNA	3,5 sekundy
-Obsługa urządzenia
-Po uruchomieniu Arduino na wyświetlaczu pojawia się komunikat Wylaczone.
+Definicja	Wartość	Opis
+WYLACZONA	0	Urządzenie jest wyłączone
+WLACZONY	1	Urządzenie oczekuje na wybór programu
+STANDARD	2	Uruchomiony program STANDARD
+BAWELNA	3	Uruchomiony program BAWEŁNA
+
+Aktualny stan urządzenia przechowywany jest w zmiennej stan typu int.
+
+6. Dostępne programy
+
+Urządzenie posiada dwa programy pracy silnika:
+
+Program	Czas działania silnika
+STANDARD	5000 ms (5 sekund)
+BAWEŁNA	3500 ms (3,5 sekundy)
+
+Po zakończeniu programu silnik zostaje wyłączony, a na wyświetlaczu pojawia się odpowiedni komunikat.
+
+7. Obsługa urządzenia
+Włączanie urządzenia
+
+Po uruchomieniu Arduino na wyświetlaczu pojawia się:
+
+Wylaczone
+
+0 = Wlacz
+
 Naciśnięcie przycisku 0 powoduje przejście do menu wyboru programu.
-W menu dostępne są następujące opcje:
+
+Wybór programu
+
+Na wyświetlaczu pojawia się:
+
+Wybierz program
+
+1=Std 2=Bawelna
+
+Dostępne przyciski:
+
 1 – uruchomienie programu STANDARD.
 2 – uruchomienie programu BAWEŁNA.
-0 lub * – powrót do stanu wyłączenia.
-Po wybraniu programu silnik zostaje uruchomiony.
-Na wyświetlaczu pojawia się nazwa aktualnie wykonywanego programu.
+0 – powrót do stanu wyłączonego.
+* – powrót do stanu wyłączonego.
+Praca silnika
+
+Po wybraniu programu silnik zostaje uruchomiony, a wyświetlacz pokazuje nazwę aktywnego programu.
+
+STANDARD – silnik pracuje przez 5 sekund.
+BAWEŁNA – silnik pracuje przez 3,5 sekundy.
+
 Po upływie określonego czasu silnik zostaje wyłączony.
-Wyświetlacz pokazuje komunikat o zakończeniu programu.
-Po 1,5 sekundy urządzenie wraca do stanu wyłączonego.
-Logika działania
 
-Program wykorzystuje automat stanów (enum Stan), który odpowiada za kontrolowanie pracy urządzenia.
+Zakończenie programu
 
-Dostępne stany:
+Na wyświetlaczu pojawia się komunikat:
 
-STAN_WYLACZONY – urządzenie jest wyłączone.
-STAN_MENU – użytkownik wybiera program.
-STAN_STANDARD – wykonywany jest program STANDARD.
-STAN_BAWELNA – wykonywany jest program BAWEŁNA.
+Koniec STANDARD
+Koniec BAWELNA
 
-Do odmierzania czasu pracy silnika wykorzystywana jest funkcja millis(), która pozwala kontrolować czas bez konieczności stosowania opóźnień podczas wykonywania programów.
+Komunikat wyświetlany jest przez 1,5 sekundy. Następnie urządzenie automatycznie wraca do stanu WYLACZONA.
 
-Uruchomienie projektu
-Podłącz wszystkie elementy zgodnie z tabelą połączeń.
-Otwórz kod projektu w Arduino IDE.
-Zainstaluj wymagane biblioteki:
-Adafruit LiquidCrystal
-Keypad
-Wybierz odpowiednią płytkę Arduino oraz port COM.
-Wgraj program na mikrokontroler.
-Po uruchomieniu korzystaj z klawiatury, aby wybrać program pracy silnika.
-Bezpieczeństwo
+8. Zasada działania programu
 
-Silnika nie należy podłączać bezpośrednio do pinu Arduino. Należy zastosować odpowiedni tranzystor, sterownik silnika lub moduł przekaźnikowy oraz osobne zasilanie dostosowane do parametrów silnika.
+Program działa na podstawie instrukcji switch oraz czterech zdefiniowanych stanów.
 
-Autor
+Każdy stan odpowiada za inną funkcję urządzenia:
 
-Projekt edukacyjny – sterowanie silnikiem za pomocą Arduino, klawiatury matrycowej i wyświetlacza LCD.
+WYLACZONA – oczekiwanie na naciśnięcie przycisku 0.
+WLACZONY – wyświetlenie menu i oczekiwanie na wybór programu.
+STANDARD – uruchomienie silnika na 5 sekund.
+BAWELNA – uruchomienie silnika na 3,5 sekundy.
+
+Do odmierzania czasu wykorzystana jest funkcja millis(), która zwraca czas od uruchomienia Arduino w milisekundach.
+
+Zmiennej czasStart przypisywany jest moment rozpoczęcia programu. Następnie sprawdzane jest, czy upłynął wymagany czas pracy silnika.
+
+9. Uruchomienie projektu
+Podłącz wszystkie elementy do Arduino zgodnie z tabelą połączeń.
+Otwórz projekt w Arduino IDE.
+Zainstaluj biblioteki Adafruit_LiquidCrystal oraz Keypad.
+Wybierz odpowiednią płytkę Arduino.
+Wybierz właściwy port COM.
+Wgraj program do mikrokontrolera.
+Po uruchomieniu korzystaj z klawiatury, aby wybrać odpowiedni program.
+10. Bezpieczeństwo
+
+Silnika nie należy podłączać bezpośrednio do pinu Arduino. Do sterowania silnikiem należy wykorzystać odpowiedni tranzystor, sterownik lub moduł przekaźnikowy. Zasilanie silnika powinno być dostosowane do jego parametrów.
+
+11. Podsumowanie
+
+Projekt umożliwia sterowanie silnikiem za pomocą klawiatury matrycowej oraz wyświetlacza LCD.
+
+Zastosowanie czterech stanów zdefiniowanych przez #define pozwala uporządkować logikę działania urządzenia. Dzięki temu obsługa programu jest prosta i czytelna, a użytkownik może wybierać pomiędzy dwoma programami o różnych czasach pracy silnika.
