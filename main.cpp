@@ -1,57 +1,160 @@
-int diody[] = {9, 10, 11, 12};
 
-unsigned long zapCzas = 0;
+#include <Adafruit_LiquidCrystal.h>
+#include <Keypad.h>
+
+Adafruit_LiquidCrystal lcd_1(0);
+
+const byte ROWS = 4;
+const byte COLS = 4;
+
+char keys[ROWS][COLS] = {
+  {'1', '2', '3', 'A'},
+  {'4', '5', '6', 'B'},
+  {'7', '8', '9', 'C'},
+  {'*', '0', '#', 'D'}
+};
+
+byte rowPins[ROWS] = {2, 3, 4, 5};
+byte colPins[COLS] = {6, 7, 8, 9};
+
+Keypad keypad = Keypad(makeKeymap(keys),
+                       rowPins, colPins, ROWS, COLS);
+
+// Definicje stanów
+#define WYLACZONA 0
+#define WLACZONY  1
+#define STANDARD  2
+#define BAWELNA   3
+
+// Pin silnika
+const int silnik = 10;
+
+// Aktualny stan urządzenia
+int stan = WYLACZONA;
+
+unsigned long czasStart = 0;
+
+void pokazStan()
+{
+  lcd_1.clear();
+
+  switch (stan)
+  {
+    case WYLACZONA:
+      lcd_1.print("Wylaczone");
+      lcd_1.setCursor(0, 1);
+      lcd_1.print("0 = Wlacz");
+      break;
+
+    case WLACZONY:
+      lcd_1.print("Wybierz program");
+      lcd_1.setCursor(0, 1);
+      lcd_1.print("1=Std 2=Bawelna");
+      break;
+
+    case STANDARD:
+      lcd_1.print("Program");
+      lcd_1.setCursor(0, 1);
+      lcd_1.print("STANDARD");
+      break;
+
+    case BAWELNA:
+      lcd_1.print("Program");
+      lcd_1.setCursor(0, 1);
+      lcd_1.print("BAWELNA");
+      break;
+  }
+}
 
 void setup()
 {
-  for (int i = 0; i < 4; i++) {
-    pinMode(diody[i], OUTPUT);
-  }
+  lcd_1.begin(16, 2);
+  lcd_1.setBacklight(1);
+
+  pinMode(silnik, OUTPUT);
+  digitalWrite(silnik, LOW);
+
+  pokazStan();
 }
 
 void loop()
 {
-  unsigned long czas = millis();
-  unsigned long etap = czas - zapCzas;
+  char klawisz = keypad.getKey();
 
-  // 0-4 sekundy
-  // 9 = czerwone, 10 = zielone
-  if (etap < 4000) {
-    digitalWrite(9, HIGH);
-    digitalWrite(10, HIGH);
-    digitalWrite(11, LOW);
-    digitalWrite(12, LOW);
-  }
+  switch (stan)
+  {
+    case WYLACZONA:
 
-  // 4-6 sekund
-  // Dwie czerwone
-  else if (etap < 6000) {
-    digitalWrite(9, HIGH);
-    digitalWrite(10, LOW);
-    digitalWrite(11, HIGH);
-    digitalWrite(12, LOW);
-  }
+      if (klawisz == '0')
+      {
+        stan = WLACZONY;
+        pokazStan();
+      }
 
-  // 6-10 sekund
-  // 11 = czerwone, 12 = zielone
-  else if (etap < 10000) {
-    digitalWrite(9, LOW);
-    digitalWrite(10, LOW);
-    digitalWrite(11, HIGH);
-    digitalWrite(12, HIGH);
-  }
+      break;
 
-  // 10-12 sekund
-  // Dwie czerwone
-  else if (etap < 12000) {
-    digitalWrite(9, HIGH);
-    digitalWrite(10, LOW);
-    digitalWrite(11, HIGH);
-    digitalWrite(12, LOW);
-  }
+    case WLACZONY:
 
-  // Od początku
-  else {
-    zapCzas = czas;
+      if (klawisz == '0' || klawisz == '*')
+      {
+        stan = WYLACZONA;
+        pokazStan();
+      }
+
+      else if (klawisz == '1')
+      {
+        stan = STANDARD;
+        czasStart = millis();
+
+        digitalWrite(silnik, HIGH);
+
+        pokazStan();
+      }
+
+      else if (klawisz == '2')
+      {
+        stan = BAWELNA;
+        czasStart = millis();
+
+        digitalWrite(silnik, HIGH);
+
+        pokazStan();
+      }
+
+      break;
+
+    case STANDARD:
+
+      if (millis() - czasStart >= 5000)
+      {
+        digitalWrite(silnik, LOW);
+
+        lcd_1.clear();
+        lcd_1.print("Koniec STANDARD");
+
+        delay(1500);
+
+        stan = WYLACZONA;
+        pokazStan();
+      }
+
+      break;
+
+    case BAWELNA:
+
+      if (millis() - czasStart >= 3500)
+      {
+        digitalWrite(silnik, LOW);
+
+        lcd_1.clear();
+        lcd_1.print("Koniec BAWELNA");
+
+        delay(1500);
+
+        stan = WYLACZONA;
+        pokazStan();
+      }
+
+      break;
   }
 }
