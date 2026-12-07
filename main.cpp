@@ -1,57 +1,52 @@
-int diody[] = {9, 10, 11, 12};
 
-unsigned long zapCzas = 0;
+int silnikPWM = 9;
+int kierunek1 = 7;
+int kierunek2 = 8;
 
-void setup()
-{
-  for (int i = 0; i < 4; i++) {
-    pinMode(diody[i], OUTPUT);
-  }
+void setup() {
+  Serial.begin(9600);
+
+  pinMode(silnikPWM, OUTPUT);
+  pinMode(kierunek1, OUTPUT);
+  pinMode(kierunek2, OUTPUT);
 }
 
-void loop()
-{
-  unsigned long czas = millis();
-  unsigned long etap = czas - zapCzas;
+void loop() {
+  int odczyt = analogRead(A0);
 
-  // 0-4 sekundy
-  // 9 = czerwone, 10 = zielone
-  if (etap < 4000) {
-    digitalWrite(9, HIGH);
-    digitalWrite(10, HIGH);
-    digitalWrite(11, LOW);
-    digitalWrite(12, LOW);
+  // Zakres od -100 do 100
+  int procent = map(odczyt, 0, 1023, -100, 100);
+
+  // Martwa strefa na środku
+  if (abs(procent) < 3) {
+    procent = 0;
   }
 
-  // 4-6 sekund
-  // Dwie czerwone
-  else if (etap < 6000) {
-    digitalWrite(9, HIGH);
-    digitalWrite(10, LOW);
-    digitalWrite(11, HIGH);
-    digitalWrite(12, LOW);
-  }
+  // Przeliczenie na PWM 0-255
+  int pwm = map(abs(procent), 0, 100, 0, 255);
 
-  // 6-10 sekund
-  // 11 = czerwone, 12 = zielone
-  else if (etap < 10000) {
-    digitalWrite(9, LOW);
-    digitalWrite(10, LOW);
-    digitalWrite(11, HIGH);
-    digitalWrite(12, HIGH);
+  if (procent < 0) {
+    // Do tyłu
+    digitalWrite(kierunek1, LOW);
+    digitalWrite(kierunek2, HIGH);
   }
-
-  // 10-12 sekund
-  // Dwie czerwone
-  else if (etap < 12000) {
-    digitalWrite(9, HIGH);
-    digitalWrite(10, LOW);
-    digitalWrite(11, HIGH);
-    digitalWrite(12, LOW);
+  else if (procent > 0) {
+    // Do przodu
+    digitalWrite(kierunek1, HIGH);
+    digitalWrite(kierunek2, LOW);
   }
-
-  // Od początku
   else {
-    zapCzas = czas;
+    // Stop
+    digitalWrite(kierunek1, LOW);
+    digitalWrite(kierunek2, LOW);
   }
+
+  analogWrite(silnikPWM, pwm);
+
+  Serial.print("Sterowanie: ");
+  Serial.print(procent);
+  Serial.print("% | PWM: ");
+  Serial.println(pwm);
+
+  delay(50);
 }
