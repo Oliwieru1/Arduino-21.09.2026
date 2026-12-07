@@ -1,93 +1,188 @@
-🚦 Sygnalizacja Świetlna na Arduino
+⚙️ Sterowanie Silnikiem DC za Pomocą Arduino
 📋 Opis projektu
 
-Projekt przedstawia dwukierunkową sygnalizację świetlną zrealizowaną przy użyciu płytki Arduino (np. Uno, Nano lub Mega).
+Projekt przedstawia system sterowania silnikiem prądu stałego (DC) przy użyciu płytki Arduino.
 
-Układ steruje czterema diodami LED, które reprezentują światła czerwone i zielone dla dwóch niezależnych kierunków ruchu.
+Układ umożliwia:
 
-Program automatycznie przełącza światła w określonych odstępach czasu, tworząc cykliczny system sygnalizacji o łącznym czasie trwania 12 sekund.
+Regulację prędkości obrotowej silnika.
+Zmianę kierunku obrotów (przód / tył).
+Zatrzymanie silnika w pozycji neutralnej.
+Sterowanie mocą silnika za pomocą sygnału PWM.
+
+Wartość sterująca pobierana jest z wejścia analogowego A0. Na jej podstawie program określa kierunek obrotów oraz prędkość silnika.
 
 🛠️ Wykorzystane komponenty
-
-Do wykonania projektu potrzebne są:
-
 1x Arduino Uno / Nano / Mega
-2x czerwona dioda LED
-2x zielona dioda LED
-4x rezystor 220 Ω lub 330 Ω
-1x płytka stykowa (breadboard)
+1x silnik prądu stałego (DC)
+1x potencjometr (np. 10 kΩ)
+1x sterownik silnika z mostkiem H (np. L298N lub kompatybilny)
 Przewody połączeniowe
+Zasilanie odpowiednie dla silnika
+
+Uwaga: Silnika DC nie należy podłączać bezpośrednio do pinów Arduino. Należy użyć odpowiedniego sterownika silnika.
+
 🔌 Schemat podłączenia
-
-Każda dioda LED podłączona jest do osobnego pinu cyfrowego Arduino przez rezystor ograniczający prąd.
-
 Element	Pin Arduino	Funkcja
-🔴 Czerwona LED 1	9	Czerwone światło – kierunek 1
-🟢 Zielona LED 1	10	Zielone światło – kierunek 1
-🔴 Czerwona LED 2	11	Czerwone światło – kierunek 2
-🟢 Zielona LED 2	12	Zielone światło – kierunek 2
-
-Sposób podłączenia:
-
-Anoda (+) każdej diody LED podłączona jest przez rezystor do odpowiedniego pinu Arduino.
-Katoda (-) każdej diody LED podłączona jest do GND.
-Wszystkie elementy muszą mieć wspólną masę.
+PWM sterownika	9	Regulacja prędkości
+Kierunek 1	7	Sterowanie kierunkiem
+Kierunek 2	8	Sterowanie kierunkiem
+Potencjometr – środkowa nóżka	A0	Sygnał sterujący
+Podłączenie potencjometru
+Pierwsza nóżka potencjometru → 5V Arduino.
+Środkowa nóżka potencjometru → A0.
+Trzecia nóżka potencjometru → GND.
+Podłączenie sterownika silnika
+Wejście PWM sterownika → pin 9 Arduino.
+Wejście kierunku 1 → pin 7 Arduino.
+Wejście kierunku 2 → pin 8 Arduino.
+Wyjścia silnikowe sterownika → zaciski silnika DC.
+Masa Arduino i sterownika musi być wspólna.
 ⚙️ Zasada działania
 
-Program realizuje cykl świetlny trwający 12 sekund, podzielony na cztery fazy:
+Program odczytuje wartość analogową z wejścia A0 w zakresie od 0 do 1023.
 
-Faza	Czas	Kierunek 1	Kierunek 2
-1	0–4 s	🔴 Czerwone + 🟢 Zielone	Wyłączony
-2	4–6 s	🔴 Czerwone	🔴 Czerwone
-3	6–10 s	Wyłączony	🔴 Czerwone + 🟢 Zielone
-4	10–12 s	🔴 Czerwone	🔴 Czerwone
+Następnie przelicza ją na wartość procentową od -100% do 100%.
 
-Po zakończeniu czwartej fazy cykl rozpoczyna się ponownie.
-
-🔄 Działanie programu
-
-Do odmierzania czasu wykorzystywana jest funkcja millis(), która zwraca liczbę milisekund od uruchomienia Arduino.
-
-Operacja modulo:
-
+Wartość procentowa	Działanie
+-100%	Maksymalna prędkość do tyłu
+-50%	50% prędkości do tyłu
+0%	Silnik zatrzymany
+50%	50% prędkości do przodu
+100%	Maksymalna prędkość do przodu
+1. Odczyt sygnału analogowego
 cpp
-millis() % 12000
+int odczyt = analogRead(A0);
 
 
-pozwala uzyskać czas aktualnego cyklu w zakresie od 0 do 11999 ms.
+Funkcja analogRead() odczytuje wartość z potencjometru lub innego źródła sygnału analogowego.
 
-Dzięki temu program może automatycznie przełączać światła bez konieczności stosowania funkcji delay().
+2. Przeliczenie wartości na procenty
+cpp
+int procent = map(odczyt, 0, 1023, -100, 100);
+
+
+Odczytana wartość zostaje przeliczona na zakres od -100 do 100.
+
+3. Martwa strefa
+cpp
+if (abs(procent) < 3) {
+  procent = 0;
+}
+
+
+Martwa strefa eliminuje przypadkowe ruchy silnika w pobliżu pozycji neutralnej.
+
+4. Regulacja prędkości PWM
+cpp
+int pwm = map(abs(procent), 0, 100, 0, 255);
+
+
+Wartość bezwzględna procentów jest przeliczana na zakres PWM od 0 do 255.
+
+5. Sterowanie kierunkiem obrotów
+
+Program wykorzystuje dwa wyjścia cyfrowe:
+
+Kierunek do przodu: HIGH / LOW
+Kierunek do tyłu: LOW / HIGH
+Zatrzymanie: LOW / LOW
+
+Prędkość silnika regulowana jest za pomocą funkcji analogWrite().
+
+🔄 Schemat działania programu
+text
+       START
+         |
+         v
+   Odczyt wejścia A0
+         |
+         v
+   Przeliczenie na %
+         |
+         v
+   Sprawdzenie martwej strefy
+         |
+         v
+     Jaki kierunek?
+       /   |   \
+      /    |    \
+   Tył   Stop   Przód
+    |      |      |
+    v      v      v
+  LOW    LOW    HIGH
+  HIGH   LOW    LOW
+    \      |      /
+     \     |     /
+      v    v    v
+    Ustawienie PWM
+         |
+         v
+   Wyświetlenie danych
+      w Serial Monitor
+         |
+         v
+      Opóźnienie
+       50 ms
+         |
+         v
+     Powtórzenie
+
+📟 Monitor portu szeregowego
+
+Program przesyła informacje do monitora portu szeregowego z prędkością 9600 baud.
+
+Przykładowy wynik:
+
+text
+Sterowanie: 50% | PWM: 127
+Sterowanie: 75% | PWM: 191
+Sterowanie: 0% | PWM: 0
+Sterowanie: -50% | PWM: 127
+Sterowanie: -100% | PWM: 255
+
+
+Dzięki temu można na bieżąco obserwować wartość sterowania oraz aktualną moc PWM.
 
 💻 Uruchomienie projektu
-Podłącz wszystkie diody LED do odpowiednich pinów Arduino.
-Podłącz płytkę Arduino do komputera za pomocą kabla USB.
+Podłącz potencjometr do wejścia A0.
+Podłącz sterownik silnika do pinów 7, 8 i 9.
+Podłącz silnik do wyjść sterownika.
+Zapewnij odpowiednie zasilanie silnika.
 Otwórz Arduino IDE.
-Wczytaj plik z kodem źródłowym projektu (.ino).
-Wybierz odpowiednią płytkę Arduino oraz port COM.
-Kliknij Wgraj (Upload).
-Po uruchomieniu programu sygnalizacja zacznie działać automatycznie.
+Wczytaj plik SterowanieSilnikiem.ino.
+Wybierz odpowiednią płytkę Arduino i port COM.
+Wgraj program na płytkę.
+Otwórz Serial Monitor i ustaw prędkość 9600 baud.
+Obracaj potencjometrem, aby zmieniać prędkość i kierunek obrotów silnika.
 📁 Struktura projektu
 text
-Sygnalizacja-Swietlna-Arduino/
+Sterowanie-Silnikiem-Arduino/
 │
-├── Sygnalizacja.ino
+├── SterowanieSilnikiem.ino
 └── README.md
 
 🎯 Cel projektu
 
-Celem projektu jest praktyczne poznanie:
+Celem projektu jest poznanie podstaw sterowania silnikami DC przy użyciu Arduino oraz praktyczne wykorzystanie:
 
-Sterowania diodami LED za pomocą Arduino.
-Wykorzystania pinów cyfrowych jako wyjść.
-Obsługi funkcji millis().
-Zastosowania operatora modulo.
-Tworzenia cyklicznych sekwencji czasowych.
-Podstaw działania systemów sygnalizacji świetlnej.
+Odczytu sygnałów analogowych.
+Funkcji analogRead().
+Regulacji prędkości za pomocą PWM.
+Funkcji analogWrite().
+Sterowania kierunkiem obrotów za pomocą mostka H.
+Funkcji map() i abs().
+Komunikacji przez port szeregowy.
 ⚠️ Uwagi
-
-Projekt ma charakter edukacyjny i demonstracyjny. Nie jest przeznaczony do sterowania rzeczywistą sygnalizacją drogową.
+Silnik musi być podłączony przez odpowiedni sterownik.
+Zasilanie sterownika i silnika powinno być dostosowane do parametrów silnika.
+Należy zapewnić wspólną masę Arduino i sterownika.
+Pin 9 musi obsługiwać PWM (np. Arduino Uno).
+Program ma charakter edukacyjny.
 
 Technologia: Arduino / C++
-Platforma: Arduino Uno, Nano lub Mega
-Czas jednego cyklu: 12 sekund
-Liczba diod LED: 4
+Platforma: Arduino Uno / Nano / Mega
+Sterowanie: Analogowe + PWM
+Zakres sterowania: -100% do 100%
+Rozdzielczość PWM: 0–255
+Interfejs: Potencjometr + Serial Monitor
