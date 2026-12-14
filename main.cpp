@@ -1,57 +1,60 @@
-int diody[] = {9, 10, 11, 12};
+#include <Adafruit_LiquidCrystal.h>
 
-unsigned long zapCzas = 0;
+Adafruit_LiquidCrystal lcd_1(0);
+
+const int potPin = A0;     // Suwak potencjometru na A0
+const int pinA   = 10;     // Jeden pin sterujący silnikiem (PWM na Arduino Uno)
+const int pinB   = 11;     // Drugi pin sterujący silnikiem (PWM na Arduino Uno)
+
+int lastVal = -999;
 
 void setup()
 {
-  for (int i = 0; i < 4; i++) {
-    pinMode(diody[i], OUTPUT);
-  }
+  pinMode(pinA, OUTPUT);
+  pinMode(pinB, OUTPUT);
+
+  lcd_1.begin(16, 2);
+  lcd_1.setBacklight(1);
+  lcd_1.clear();
 }
 
 void loop()
 {
-  unsigned long czas = millis();
-  unsigned long etap = czas - zapCzas;
+  int rawValue = analogRead(potPin);              // 0..1023
+  int val = map(rawValue, 0, 1023, 100, -100);    // lewo: -100, środek: 0, prawo: +100
 
-  // 0-4 sekundy
-  // 9 = czerwone, 10 = zielone
-  if (etap < 4000) {
-    digitalWrite(9, HIGH);
-    digitalWrite(10, HIGH);
-    digitalWrite(11, LOW);
-    digitalWrite(12, LOW);
+  // Martwa strefa wokół środka (strzałki do góry), żeby łatwo utrzymać 0
+  if (abs(val) <= 3)
+  {
+    val = 0;
   }
 
-  // 4-6 sekund
-  // Dwie czerwone
-  else if (etap < 6000) {
-    digitalWrite(9, HIGH);
-    digitalWrite(10, LOW);
-    digitalWrite(11, HIGH);
-    digitalWrite(12, LOW);
+  if (val > 0)
+  {
+    int pwm = map(val, 0, 100, 0, 255);
+    analogWrite(pinA, pwm);
+    analogWrite(pinB, 0);
+  }
+  else if (val < 0)
+  {
+    int pwm = map(abs(val), 0, 100, 0, 255);
+    analogWrite(pinA, 0);
+    analogWrite(pinB, pwm);
+  }
+  else
+  {
+    analogWrite(pinA, 0);
+    analogWrite(pinB, 0);
   }
 
-  // 6-10 sekund
-  // 11 = czerwone, 12 = zielone
-  else if (etap < 10000) {
-    digitalWrite(9, LOW);
-    digitalWrite(10, LOW);
-    digitalWrite(11, HIGH);
-    digitalWrite(12, HIGH);
+  if (val != lastVal)
+  {
+    lastVal = val;
+    lcd_1.setCursor(0, 0);
+    lcd_1.print("                "); // Czyści cały pierwszy wiersz
+    lcd_1.setCursor(0, 0);
+    lcd_1.print(val);
   }
 
-  // 10-12 sekund
-  // Dwie czerwone
-  else if (etap < 12000) {
-    digitalWrite(9, HIGH);
-    digitalWrite(10, LOW);
-    digitalWrite(11, HIGH);
-    digitalWrite(12, LOW);
-  }
-
-  // Od początku
-  else {
-    zapCzas = czas;
-  }
+  delay(50);
 }
